@@ -11,6 +11,8 @@ Works in **Browsers**, **React 18/19 & Next.js (App Router)**, **Electron**, **T
 
 > **Optional by design:** Tools Garage uses standard OIDC + REST APIs (`https://toolsgarage.com/.well-known/openid-configuration`). Use `@tools-garage/auth` for a zero-dependency JS/TS integration, or call the standard HTTP endpoints from any language (Kotlin, Swift, Flutter, Python, Rust, Go, etc.). Full developer documentation lives at **[toolsgarage.com/docs](https://toolsgarage.com/docs)**.
 >
+> **Want AI-assisted setup?** Connect our optional, local, read-only MCP server (`npx -y @tools-garage/mcp`) in Cursor, Claude Code, VS Code, Windsurf, or Antigravity to inspect your stack, generate tailored code for your review, and audit your config automatically — or follow the manual guide below. See **[toolsgarage.com/docs#setup-mode](https://toolsgarage.com/docs#setup-mode)**.
+>
 > **Building a Node.js backend?** Pair this package with [`@tools-garage/server`](https://www.npmjs.com/package/@tools-garage/server) for offline RS256 JWKS token verification, HMAC-signed purchase/refund webhooks, dynamic key fulfillment, and Seller Key Pool CI/CD.
 
 ---
@@ -24,7 +26,7 @@ Works in **Browsers**, **React 18/19 & Next.js (App Router)**, **Electron**, **T
   - [React & Next.js (App Router)](#react--nextjs-app-router)
   - [Chrome / Edge Manifest V3 Extension](#chrome--edge-manifest-v3-extension)
   - [Desktop Apps (Electron / Tauri)](#desktop-apps-electron--tauri)
-  - [Path B — Tools Garage Managed License Keys (`tg_managed`)](#path-b--tools-garage-managed-license-keys-tg_managed)
+  - [Managed License Keys (`tg_managed`)](#managed-license-keys-tg_managed)
 - [API Reference](#api-reference)
   - [`createToolsGarageAuth(config)` & `ToolsGarageAuthConfig`](#createtoolsgarageauthconfig--toolsgarageauthconfig)
   - [`ToolsGarageAuthClient`](#toolsgarageauthclient)
@@ -41,7 +43,7 @@ Works in **Browsers**, **React 18/19 & Next.js (App Router)**, **Electron**, **T
 
 ## Prerequisites (Seller Console Setup)
 
-Before using **Sign in with Tools Garage** (Path A):
+Before using **Sign in with Tools Garage (OIDC)**:
 
 1. Open **Seller Console → My Apps → Your App → Auth & Webhooks** (`https://toolsgarage.com/studio/apps/<your-slug>/auth`).
 2. Enable **OIDC / OAuth 2.0 Sign-In**.
@@ -330,7 +332,7 @@ console.log("Unlocked:", session.entitlement.licensed);
 
 ---
 
-### Path B — Tools Garage Managed License Keys (`tg_managed`)
+### Managed License Keys (`tg_managed`)
 
 For **desktop apps, CLIs, plugins, web tools, and browser extensions** using Tools Garage Managed `TG-XXXX-XXXX-XXXX-XXXX` license keys (1–10 device activations per key):
 
@@ -366,7 +368,7 @@ if (result.valid) {
 }
 ```
 
-> **Mobile App Store Compliance:** Native Android (Google Play) and iOS (Apple App Store) binaries must **never** include manual license-key inputs or external checkout links. Mobile store apps must use **Path A (Sign in with Tools Garage)** via standard OIDC (`net.openid:appauth`, `ASWebAuthenticationSession`, or `flutter_appauth`). Path B (`verifyLicenseKey`) applies strictly to Desktop, CLI, Plugins, Web, and Browser Extensions.
+> **Mobile App Store Compliance:** Native Android (Google Play) and iOS (Apple App Store) binaries must **never** include manual license-key fields or external checkout links. Mobile store builds must use **Sign in with Tools Garage (OIDC)** via standard OIDC (`net.openid:appauth`, `ASWebAuthenticationSession`, or `flutter_appauth`). Managed License Keys (`verifyLicenseKey`) apply strictly to desktop, CLI, plugin, web, and browser extension apps.
 >
 > **Rate Limit:** `POST /api/v1/licenses/verify` is rate-limited to **60 requests/minute** per IP. Cache verification results locally and re-verify on app launch or periodic intervals rather than on every UI click.
 
@@ -669,7 +671,7 @@ try {
   - `accessToken` & `idToken` (RS256 JWTs): **1 hour (`3600s`)**.
   - `refreshToken` (opaque `tg_rt_...`): **30 days**, **rotated on every refresh** with server-side reuse/theft detection.
   - Built-in **single-flight deduplication** ensures parallel `getAccessToken()` calls trigger only one refresh request so rotation never causes false reuse revocations.
-- **Instant 48-Hour Refund Sync:** Tools Garage offers buyers a 48-hour broken-app refund window. Calling `tgAuth.getEntitlement({ forceRefresh: true })` (or `verifyLicenseKey()` for Path B) checks live state immediately so refunded licenses are revoked right away.
+- **Instant 48-Hour Refund Sync:** Tools Garage offers buyers a 48-hour broken-app refund window. Calling `tgAuth.getEntitlement({ forceRefresh: true })` (or `verifyLicenseKey()` for Managed License Keys) checks live state immediately so refunded licenses are revoked right away.
 - **Server-Side Authorization:** Client-side state is suitable for gating local UI/desktop features. If your app talks to your own backend API, **always verify the Bearer token server-side** using [`@tools-garage/server`](https://www.npmjs.com/package/@tools-garage/server) (offline RS256 JWKS verification and/or live entitlement checks) rather than trusting client flags.
 
 ---

@@ -1,6 +1,6 @@
 {
   "name": "@tools-garage/auth",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Zero-dependency client SDK for Sign in with Tools Garage (OAuth 2.0 PKCE + OIDC + Entitlement Sync + License Key Verification).",
   "license": "MIT",
   "author": "Tools Garage",
