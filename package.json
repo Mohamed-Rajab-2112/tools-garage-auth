@@ -1,0 +1,87 @@
+{
+  "name": "@tools-garage/auth",
+  "version": "0.1.1",
+  "description": "Zero-dependency client SDK for Sign in with Tools Garage (OAuth 2.0 PKCE + OIDC + Entitlement Sync + License Key Verification).",
+  "license": "MIT",
+  "author": "Tools Garage",
+  "homepage": "https://toolsgarage.com/docs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mohamed-Rajab-2112/tools-garage-auth.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Mohamed-Rajab-2112/tools-garage-auth/issues"
+  },
+  "keywords": [
+    "tools-garage",
+    "oauth",
+    "oidc",
+    "pkce",
+    "auth",
+    "entitlements",
+    "license-key",
+    "react",
+    "nextjs",
+    "chrome-extension",
+    "electron",
+    "tauri",
+    "typescript",
+    "sdk"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./react": {
+      "import": {
+        "types": "./dist/react.d.ts",
+        "default": "./dist/react.js"
+      },
+      "require": {
+        "types": "./dist/react.d.cts",
+        "default": "./dist/react.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsup",
+    "prepack": "npm run build",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "tsup": "^8.4.0",
+    "typescript": "^5.8.2"
+  }
+}
