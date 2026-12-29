@@ -1,11 +1,11 @@
-/** OIDC / OAuth 2.0 scopes supported by Sign in with Tools Garage. */
-export type ToolsGarageScope = "openid" | "profile" | "email" | "entitlements";
+/** OIDC / OAuth 2.0 scopes supported by Sign in with DimeStall. */
+export type DimeStallScope = "openid" | "profile" | "email" | "entitlements";
 
-/** Authenticated Tools Garage user profile returned with a session. */
-export interface ToolsGarageUser {
-  /** Stable Tools Garage user ID (`sub` claim). */
+/** Authenticated DimeStall user profile returned with a session. */
+export interface DimeStallUser {
+  /** Stable DimeStall user ID (`sub` claim). */
   id: string;
-  /** Public Tools Garage username (`preferred_username` claim). */
+  /** Public DimeStall username (`preferred_username` claim). */
   username: string;
   /** User display name (`name` claim). */
   displayName: string;
@@ -15,11 +15,11 @@ export interface ToolsGarageUser {
   email?: string;
 }
 
-/** License ownership and entitlement state for a specific Tools Garage app. */
-export interface ToolsGarageEntitlement {
+/** License ownership and entitlement state for a specific DimeStall app. */
+export interface DimeStallEntitlement {
   /** `true` if the user owns an active (non-refunded) license or is the app creator. */
   licensed: boolean;
-  /** Tools Garage app URL slug. */
+  /** DimeStall app URL slug. */
   toolSlug: string;
   /** Granted license tier, or `null` when unlicensed. */
   licenseType: "personal" | "commercial" | "source_included" | null;
@@ -33,29 +33,29 @@ export interface ToolsGarageEntitlement {
   checkedAt?: string;
 }
 
-/** Persisted OAuth 2.0 / OIDC session managed by {@link ToolsGarageAuthClient}. */
-export interface ToolsGarageSession {
+/** Persisted OAuth 2.0 / OIDC session managed by {@link DimeStallAuthClient}. */
+export interface DimeStallSession {
   /** RS256 Bearer access token (typically valid for 1 hour). */
   accessToken: string;
   /** Optional RS256 OIDC ID token. */
   idToken?: string;
-  /** Opaque rotating refresh token (`tg_rt_...`, typically valid for 30 days). */
+  /** Opaque rotating refresh token (`ds_rt_...`, typically valid for 30 days). */
   refreshToken?: string;
   /** Access token expiration timestamp in Unix epoch milliseconds. */
   expiresAt: number;
   /** Space-delimited list of granted OAuth scopes. */
   scope: string;
   /** Authenticated user profile. */
-  user: ToolsGarageUser;
+  user: DimeStallUser;
   /** Latest entitlement snapshot for this app. */
-  entitlement: ToolsGarageEntitlement;
+  entitlement: DimeStallEntitlement;
   /** Optional post-login route passed to `signIn({ returnTo })`. */
   returnTo?: string;
 }
 
 /**
  * Synchronous or asynchronous key-value storage adapter used to persist
- * sessions (`tg_auth_session:<clientId>`) and temporary PKCE state (`tg_auth_pkce:<clientId>`).
+ * sessions (`ds_auth_session:<clientId>`) and temporary PKCE state (`ds_auth_pkce:<clientId>`).
  */
 export interface TokenStorage {
   getItem(key: string): string | null | Promise<string | null>;
@@ -63,30 +63,30 @@ export interface TokenStorage {
   removeItem(key: string): void | Promise<void>;
 }
 
-/** Configuration options for {@link createToolsGarageAuth} and {@link ToolsGarageAuthClient}. */
-export interface ToolsGarageAuthConfig {
-  /** Your app's Tools Garage OAuth Client ID (or app URL slug alias). */
+/** Configuration options for {@link createDimeStallAuth} and {@link DimeStallAuthClient}. */
+export interface DimeStallAuthConfig {
+  /** Your app's DimeStall OAuth Client ID (or app URL slug alias). */
   clientId: string;
   /** Registered callback URL (must match your Seller Console Allowlist). */
   redirectUri: string;
-  /** Tools Garage origin (default: `"https://toolsgarage.com"`). */
+  /** DimeStall origin (default: `"https://dimestall.com"`). */
   issuer?: string;
   /** Optional custom API origin if distinct from `issuer` (defaults to `issuer`). */
   apiBaseUrl?: string;
   /** Requested OIDC scopes (default: `["openid", "profile", "entitlements"]`). `"openid"` is always included. */
-  scopes?: ToolsGarageScope[];
+  scopes?: DimeStallScope[];
   /** Storage backend (default: `"localStorage"` in browsers, memory fallback in SSR/Node). */
   storage?: "localStorage" | "sessionStorage" | "memory" | TokenStorage;
   /** Optional custom `fetch` implementation (useful for tests or Electron). */
   fetch?: typeof fetch;
 }
 
-/** Per-request options for {@link ToolsGarageAuthClient.signIn}. */
+/** Per-request options for {@link DimeStallAuthClient.signIn}. */
 export interface SignInOptions {
   /** Optional app path to recover via `session.returnTo` after `handleCallback()`. */
   returnTo?: string;
   /** Optional per-request scope override (`"openid"` is always prepended). */
-  scopes?: ToolsGarageScope[];
+  scopes?: DimeStallScope[];
   /** Optional OIDC prompt hint (`"consent"` or `"login"`). */
   prompt?: "consent" | "login";
   /** Set to `false` to return `{ authorizeUrl, state }` without auto-navigating. */
@@ -96,7 +96,7 @@ export interface SignInOptions {
 }
 
 /** Callback invoked whenever the stored session changes (sign-in, refresh, entitlement update, or sign-out). */
-export type AuthStateListener = (session: ToolsGarageSession | null) => void;
+export type AuthStateListener = (session: DimeStallSession | null) => void;
 
 /** Machine-readable outcome code returned by {@link verifyLicenseKey}. */
 export type LicenseVerifyReason =
@@ -108,7 +108,7 @@ export type LicenseVerifyReason =
   | "TOOL_NOT_FOUND"
   | "INVALID_PAYLOAD";
 
-/** Result returned by {@link verifyLicenseKey} and {@link ToolsGarageAuthClient.verifyLicenseKey}. */
+/** Result returned by {@link verifyLicenseKey} and {@link DimeStallAuthClient.verifyLicenseKey}. */
 export interface LicenseVerifyResult {
   /** `true` when the license key is active and this device is activated. */
   valid: boolean;
@@ -122,26 +122,26 @@ export interface LicenseVerifyResult {
 
 /** Parameters for standalone {@link verifyLicenseKey}. */
 export interface VerifyLicenseKeyOptions {
-  /** Your app's Tools Garage URL slug. */
+  /** Your app's DimeStall URL slug. */
   toolSlug: string;
-  /** The `TG-XXXX` license key entered by the user. */
+  /** The `DS-XXXX` license key entered by the user. */
   licenseKey: string;
   /** Stable per-installation device identifier (counts toward 1–10 device limit). */
   deviceId: string;
-  /** Tools Garage API origin (default: `"https://toolsgarage.com"`). */
+  /** DimeStall API origin (default: `"https://dimestall.com"`). */
   apiBaseUrl?: string;
   /** Optional custom `fetch` implementation. */
   fetch?: typeof fetch;
 }
 
 /**
- * Verifies a Tools Garage Managed License Key (`tg_managed`) and activates the
+ * Verifies a DimeStall Managed License Key (`ds_managed`) and activates the
  * device slot if within the app's configured device limit.
  */
 export async function verifyLicenseKey(
   options: VerifyLicenseKeyOptions
 ): Promise<LicenseVerifyResult> {
-  const apiBase = (options.apiBaseUrl || "https://toolsgarage.com").replace(
+  const apiBase = (options.apiBaseUrl || "https://dimestall.com").replace(
     /\/+$/,
     ""
   );
@@ -159,7 +159,7 @@ export async function verifyLicenseKey(
 
   const data = (await res.json().catch(() => ({}))) as Partial<LicenseVerifyResult>;
   if (typeof data.valid !== "boolean") {
-    throw new ToolsGarageAuthError(
+    throw new DimeStallAuthError(
       "LICENSE_VERIFY_FAILED",
       `License verification failed (${res.status}).`
     );
@@ -188,17 +188,17 @@ interface StoredPkceState {
 }
 
 /**
- * Error thrown by `@tools-garage/auth` when an OAuth flow, entitlement check,
+ * Error thrown by `@dimestall/auth` when an OAuth flow, entitlement check,
  * or license verification request fails. Inspect {@link code} for programmatic handling.
  */
-export class ToolsGarageAuthError extends Error {
+export class DimeStallAuthError extends Error {
   constructor(
     /** Machine-readable SDK or OAuth server error code (e.g. `"INVALID_OAUTH_STATE"`, `"access_denied"`). */
     public readonly code: string,
     message?: string
   ) {
     super(message || code);
-    this.name = "ToolsGarageAuthError";
+    this.name = "DimeStallAuthError";
   }
 }
 
@@ -321,7 +321,7 @@ function decodeJwtPayloadUnsafe(jwt: string): Record<string, unknown> | null {
 }
 
 function resolveStorage(
-  opt: ToolsGarageAuthConfig["storage"]
+  opt: DimeStallAuthConfig["storage"]
 ): TokenStorage {
   if (!opt || opt === "localStorage") return createBrowserStorage("localStorage");
   if (opt === "sessionStorage") return createBrowserStorage("sessionStorage");
@@ -330,47 +330,47 @@ function resolveStorage(
 }
 
 /**
- * Client for **Sign in with Tools Garage** (OAuth 2.0 PKCE `S256` + OIDC + live entitlements)
- * and Tools Garage Managed License Key verification.
+ * Client for **Sign in with DimeStall** (OAuth 2.0 PKCE `S256` + OIDC + live entitlements)
+ * and DimeStall Managed License Key verification.
  *
- * Instantiate via {@link createToolsGarageAuth}.
+ * Instantiate via {@link createDimeStallAuth}.
  */
-export class ToolsGarageAuthClient {
-  /** Normalized (trimmed, lowercase) Tools Garage OAuth Client ID or app slug. */
+export class DimeStallAuthClient {
+  /** Normalized (trimmed, lowercase) DimeStall OAuth Client ID or app slug. */
   readonly clientId: string;
   /** Registered OAuth redirect URI. */
   readonly redirectUri: string;
-  /** Tools Garage OIDC issuer origin (without trailing slash). */
+  /** DimeStall OIDC issuer origin (without trailing slash). */
   readonly issuer: string;
-  /** Tools Garage API origin (without trailing slash). */
+  /** DimeStall API origin (without trailing slash). */
   readonly apiBaseUrl: string;
   /** Effective OIDC scopes (always includes `"openid"`). */
-  readonly scopes: ToolsGarageScope[];
+  readonly scopes: DimeStallScope[];
 
   private readonly storage: TokenStorage;
   private readonly fetchImpl: typeof fetch;
   private readonly sessionKey: string;
   private readonly pkceKey: string;
-  private cachedSession: ToolsGarageSession | null = null;
+  private cachedSession: DimeStallSession | null = null;
   private sessionLoaded = false;
-  private inFlightRefresh: Promise<ToolsGarageSession | null> | null = null;
+  private inFlightRefresh: Promise<DimeStallSession | null> | null = null;
   private listeners = new Set<AuthStateListener>();
 
-  constructor(config: ToolsGarageAuthConfig) {
+  constructor(config: DimeStallAuthConfig) {
     this.clientId = config.clientId.trim().toLowerCase();
     this.redirectUri = config.redirectUri.trim();
-    this.issuer = (config.issuer || "https://toolsgarage.com").replace(
+    this.issuer = (config.issuer || "https://dimestall.com").replace(
       /\/+$/,
       ""
     );
     this.apiBaseUrl = (config.apiBaseUrl || this.issuer).replace(/\/+$/, "");
     this.scopes = config.scopes?.length
-      ? Array.from(new Set<ToolsGarageScope>(["openid", ...config.scopes]))
+      ? Array.from(new Set<DimeStallScope>(["openid", ...config.scopes]))
       : ["openid", "profile", "entitlements"];
     this.storage = resolveStorage(config.storage);
     this.fetchImpl = config.fetch ?? ((...args) => globalThis.fetch(...args));
-    this.sessionKey = `tg_auth_session:${this.clientId}`;
-    this.pkceKey = `tg_auth_pkce:${this.clientId}`;
+    this.sessionKey = `ds_auth_session:${this.clientId}`;
+    this.pkceKey = `ds_auth_pkce:${this.clientId}`;
   }
 
   /**
@@ -384,7 +384,7 @@ export class ToolsGarageAuthClient {
     };
   }
 
-  private emit(session: ToolsGarageSession | null): void {
+  private emit(session: DimeStallSession | null): void {
     for (const fn of this.listeners) {
       try {
         fn(session);
@@ -394,7 +394,7 @@ export class ToolsGarageAuthClient {
     }
   }
 
-  private async saveSession(session: ToolsGarageSession | null): Promise<void> {
+  private async saveSession(session: DimeStallSession | null): Promise<void> {
     this.cachedSession = session;
     this.sessionLoaded = true;
     if (session) {
@@ -406,7 +406,7 @@ export class ToolsGarageAuthClient {
   }
 
   /** Returns the persisted session from cache or storage, or `null` if signed out. */
-  async getSession(): Promise<ToolsGarageSession | null> {
+  async getSession(): Promise<DimeStallSession | null> {
     if (this.sessionLoaded) return this.cachedSession;
     const raw = await this.storage.getItem(this.sessionKey);
     this.sessionLoaded = true;
@@ -415,7 +415,7 @@ export class ToolsGarageAuthClient {
       return null;
     }
     try {
-      this.cachedSession = JSON.parse(raw) as ToolsGarageSession;
+      this.cachedSession = JSON.parse(raw) as DimeStallSession;
       return this.cachedSession;
     } catch {
       this.cachedSession = null;
@@ -426,7 +426,7 @@ export class ToolsGarageAuthClient {
 
   /**
    * Starts the OAuth 2.0 PKCE `S256` authorization flow, stores PKCE/state/nonce,
-   * and navigates to Tools Garage unless `options.redirect === false`.
+   * and navigates to DimeStall unless `options.redirect === false`.
    */
   async signIn(
     options: SignInOptions = {}
@@ -447,7 +447,7 @@ export class ToolsGarageAuthClient {
     await this.storage.setItem(this.pkceKey, JSON.stringify(pkceRecord));
 
     const effectiveScopes = options.scopes?.length
-      ? Array.from(new Set<ToolsGarageScope>(["openid", ...options.scopes]))
+      ? Array.from(new Set<DimeStallScope>(["openid", ...options.scopes]))
       : this.scopes;
 
     const qs = new URLSearchParams({
@@ -482,14 +482,14 @@ export class ToolsGarageAuthClient {
    * with the stored PKCE verifier, verifying the OIDC `nonce`, and persisting the session.
    *
    * @param callbackUrl Full callback URL (defaults to `window.location.href` in browsers).
-   * @throws {ToolsGarageAuthError} When the callback is missing parameters, fails state/nonce validation, or token exchange fails.
+   * @throws {DimeStallAuthError} When the callback is missing parameters, fails state/nonce validation, or token exchange fails.
    */
-  async handleCallback(callbackUrl?: string): Promise<ToolsGarageSession> {
+  async handleCallback(callbackUrl?: string): Promise<DimeStallSession> {
     const targetUrl =
       callbackUrl ??
       (typeof window !== "undefined" ? window.location.href : "");
     if (!targetUrl) {
-      throw new ToolsGarageAuthError(
+      throw new DimeStallAuthError(
         "MISSING_CALLBACK_URL",
         "Callback URL is required outside a browser context."
       );
@@ -499,13 +499,13 @@ export class ToolsGarageAuthClient {
     const oauthError = parsedUrl.searchParams.get("error");
     if (oauthError) {
       await this.storage.removeItem(this.pkceKey);
-      throw new ToolsGarageAuthError(oauthError);
+      throw new DimeStallAuthError(oauthError);
     }
 
     const code = parsedUrl.searchParams.get("code");
     const returnedState = parsedUrl.searchParams.get("state");
     if (!code) {
-      throw new ToolsGarageAuthError(
+      throw new DimeStallAuthError(
         "MISSING_CODE",
         "Authorization callback is missing the ?code parameter."
       );
@@ -513,7 +513,7 @@ export class ToolsGarageAuthClient {
 
     const rawPkce = await this.storage.getItem(this.pkceKey);
     if (!rawPkce) {
-      throw new ToolsGarageAuthError(
+      throw new DimeStallAuthError(
         "INVALID_OAUTH_STATE",
         "No active PKCE authorization state found."
       );
@@ -524,12 +524,12 @@ export class ToolsGarageAuthClient {
       pkce = JSON.parse(rawPkce) as StoredPkceState;
     } catch {
       await this.storage.removeItem(this.pkceKey);
-      throw new ToolsGarageAuthError("INVALID_OAUTH_STATE");
+      throw new DimeStallAuthError("INVALID_OAUTH_STATE");
     }
 
     if (pkce.state && returnedState !== pkce.state) {
       await this.storage.removeItem(this.pkceKey);
-      throw new ToolsGarageAuthError(
+      throw new DimeStallAuthError(
         "INVALID_OAUTH_STATE",
         "OAuth state mismatch."
       );
@@ -556,18 +556,18 @@ export class ToolsGarageAuthClient {
       refresh_token?: string;
       expires_in?: number;
       scope?: string;
-      user?: ToolsGarageUser;
+      user?: DimeStallUser;
       entitlement?: {
         licensed?: boolean;
         tool_slug?: string;
-        license_type?: ToolsGarageEntitlement["licenseType"];
-        ownership_source?: ToolsGarageEntitlement["ownershipSource"];
+        license_type?: DimeStallEntitlement["licenseType"];
+        ownership_source?: DimeStallEntitlement["ownershipSource"];
         purchased_at?: string | null;
       };
     };
 
     if (!res.ok || !data.access_token || !data.user) {
-      throw new ToolsGarageAuthError(
+      throw new DimeStallAuthError(
         data.error || "TOKEN_EXCHANGE_FAILED",
         `Token exchange failed (${res.status}).`
       );
@@ -576,14 +576,14 @@ export class ToolsGarageAuthClient {
     if (data.id_token && pkce.nonce) {
       const idClaims = decodeJwtPayloadUnsafe(data.id_token);
       if (idClaims && idClaims.nonce !== pkce.nonce) {
-        throw new ToolsGarageAuthError(
+        throw new DimeStallAuthError(
           "INVALID_NONCE",
           "OIDC ID token nonce mismatch."
         );
       }
     }
 
-    const session: ToolsGarageSession = {
+    const session: DimeStallSession = {
       accessToken: data.access_token,
       idToken: data.id_token,
       refreshToken: data.refresh_token,
@@ -610,10 +610,10 @@ export class ToolsGarageAuthClient {
    * Concurrent calls are deduplicated into a single in-flight request.
    * Clears the stored session and returns `null` if the refresh fails.
    */
-  async refreshSession(): Promise<ToolsGarageSession | null> {
+  async refreshSession(): Promise<DimeStallSession | null> {
     if (this.inFlightRefresh) return this.inFlightRefresh;
 
-    const run = async (): Promise<ToolsGarageSession | null> => {
+    const run = async (): Promise<DimeStallSession | null> => {
       const current = await this.getSession();
       if (!current?.refreshToken) {
         return null;
@@ -636,12 +636,12 @@ export class ToolsGarageAuthClient {
         refresh_token?: string;
         expires_in?: number;
         scope?: string;
-        user?: ToolsGarageUser;
+        user?: DimeStallUser;
         entitlement?: {
           licensed?: boolean;
           tool_slug?: string;
-          license_type?: ToolsGarageEntitlement["licenseType"];
-          ownership_source?: ToolsGarageEntitlement["ownershipSource"];
+          license_type?: DimeStallEntitlement["licenseType"];
+          ownership_source?: DimeStallEntitlement["ownershipSource"];
           purchased_at?: string | null;
         };
       };
@@ -651,7 +651,7 @@ export class ToolsGarageAuthClient {
         return null;
       }
 
-      const updated: ToolsGarageSession = {
+      const updated: DimeStallSession = {
         accessToken: data.access_token,
         idToken: data.id_token ?? current.idToken,
         refreshToken: data.refresh_token ?? current.refreshToken,
@@ -702,15 +702,15 @@ export class ToolsGarageAuthClient {
    * Pass `{ forceRefresh: false }` to use the cached session entitlement when the access token
    * has more than 60 seconds remaining.
    *
-   * @throws {ToolsGarageAuthError} With code `"ENTITLEMENT_CHECK_FAILED"` on non-401 HTTP failures.
+   * @throws {DimeStallAuthError} With code `"ENTITLEMENT_CHECK_FAILED"` on non-401 HTTP failures.
    */
   async getEntitlement(options?: {
     forceRefresh?: boolean;
   }): Promise<{
     authenticated: boolean;
     licensed: boolean;
-    user: ToolsGarageUser | null;
-    entitlement: ToolsGarageEntitlement | null;
+    user: DimeStallUser | null;
+    entitlement: DimeStallEntitlement | null;
   }> {
     let session = await this.getSession();
     if (!session) {
@@ -771,21 +771,21 @@ export class ToolsGarageAuthClient {
     const data = (await res.json().catch(() => ({}))) as {
       active?: boolean;
       toolSlug?: string;
-      licenseType?: ToolsGarageEntitlement["licenseType"];
-      ownershipSource?: ToolsGarageEntitlement["ownershipSource"];
+      licenseType?: DimeStallEntitlement["licenseType"];
+      ownershipSource?: DimeStallEntitlement["ownershipSource"];
       purchasedAt?: string | null;
       entitlementToken?: string | null;
       checkedAt?: string;
     };
 
     if (!res.ok) {
-      throw new ToolsGarageAuthError(
+      throw new DimeStallAuthError(
         "ENTITLEMENT_CHECK_FAILED",
         `Entitlement check failed (${res.status}).`
       );
     }
 
-    const freshEntitlement: ToolsGarageEntitlement = {
+    const freshEntitlement: DimeStallEntitlement = {
       licensed: Boolean(data.active),
       toolSlug: data.toolSlug || this.clientId,
       licenseType: data.licenseType ?? null,
@@ -796,7 +796,7 @@ export class ToolsGarageAuthClient {
     };
 
     const latest = (await this.getSession()) ?? session;
-    const updated: ToolsGarageSession = {
+    const updated: DimeStallSession = {
       ...latest,
       entitlement: freshEntitlement,
     };
@@ -811,7 +811,7 @@ export class ToolsGarageAuthClient {
   }
 
   /**
-   * Verifies a Tools Garage Managed License Key (`tg_managed`) using this client's
+   * Verifies a DimeStall Managed License Key (`ds_managed`) using this client's
    * `clientId`, `apiBaseUrl`, and `fetch` implementation.
    */
   async verifyLicenseKey(params: {
@@ -829,7 +829,7 @@ export class ToolsGarageAuthClient {
   }
 
   /**
-   * Revokes active refresh and access tokens on Tools Garage (best-effort),
+   * Revokes active refresh and access tokens on DimeStall (best-effort),
    * removes temporary PKCE state, clears the stored session, and notifies listeners.
    */
   async signOut(): Promise<void> {
@@ -853,9 +853,9 @@ export class ToolsGarageAuthClient {
   }
 }
 
-/** Creates a configured {@link ToolsGarageAuthClient} instance. */
-export function createToolsGarageAuth(
-  config: ToolsGarageAuthConfig
-): ToolsGarageAuthClient {
-  return new ToolsGarageAuthClient(config);
+/** Creates a configured {@link DimeStallAuthClient} instance. */
+export function createDimeStallAuth(
+  config: DimeStallAuthConfig
+): DimeStallAuthClient {
+  return new DimeStallAuthClient(config);
 }

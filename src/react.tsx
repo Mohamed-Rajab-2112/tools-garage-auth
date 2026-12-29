@@ -10,22 +10,22 @@ import React, {
 } from "react";
 import type {
   SignInOptions,
-  ToolsGarageAuthClient,
-  ToolsGarageEntitlement,
-  ToolsGarageSession,
-  ToolsGarageUser,
+  DimeStallAuthClient,
+  DimeStallEntitlement,
+  DimeStallSession,
+  DimeStallUser,
 } from "./index";
 
-/** Auth and entitlement state exposed by {@link useToolsGarage}. */
-export interface ToolsGarageReactState {
+/** Auth and entitlement state exposed by {@link useDimeStall}. */
+export interface DimeStallReactState {
   /** `true` during initial session hydration, callback exchange, or entitlement refresh. */
   loading: boolean;
   /** Current persisted session, or `null` when signed out. */
-  session: ToolsGarageSession | null;
+  session: DimeStallSession | null;
   /** Convenience shorthand for `session?.user ?? null`. */
-  user: ToolsGarageUser | null;
+  user: DimeStallUser | null;
   /** Convenience shorthand for `session?.entitlement ?? null`. */
-  entitlement: ToolsGarageEntitlement | null;
+  entitlement: DimeStallEntitlement | null;
   /** Convenience shorthand for `Boolean(session?.entitlement.licensed)`. */
   isLicensed: boolean;
   /** Latest human-readable authentication error message, or `null`. */
@@ -33,32 +33,32 @@ export interface ToolsGarageReactState {
   /** Starts the OAuth 2.0 PKCE sign-in flow. */
   signIn: (options?: SignInOptions) => Promise<void>;
   /** Exchanges an OAuth callback URL (`window.location.href` by default) for a session. */
-  handleCallback: (url?: string) => Promise<ToolsGarageSession>;
-  /** Forces a live entitlement verification against Tools Garage (`forceRefresh: true`). */
+  handleCallback: (url?: string) => Promise<DimeStallSession>;
+  /** Forces a live entitlement verification against DimeStall (`forceRefresh: true`). */
   refreshEntitlement: () => Promise<void>;
   /** Revokes tokens and clears the current session. */
   signOut: () => Promise<void>;
 }
 
-const ToolsGarageContext = createContext<ToolsGarageReactState | null>(null);
+const DimeStallContext = createContext<DimeStallReactState | null>(null);
 
 /**
- * React context provider that hydrates the Tools Garage session, subscribes to
- * `onAuthStateChange`, and exposes auth & entitlement helpers via {@link useToolsGarage}.
+ * React context provider that hydrates the DimeStall session, subscribes to
+ * `onAuthStateChange`, and exposes auth & entitlement helpers via {@link useDimeStall}.
  */
-export function ToolsGarageProvider({
+export function DimeStallProvider({
   client,
   autoHandleCallback = false,
   children,
 }: {
-  /** Shared client instance created with `createToolsGarageAuth()`. */
-  client: ToolsGarageAuthClient;
+  /** Shared client instance created with `createDimeStallAuth()`. */
+  client: DimeStallAuthClient;
   /** When `true`, automatically calls `client.handleCallback()` on mount if `?code=` is present in the URL. */
   autoHandleCallback?: boolean;
   children: React.ReactNode;
 }) {
   const [loading, setLoading] = useState(true);
-  const [session, setSession] = useState<ToolsGarageSession | null>(null);
+  const [session, setSession] = useState<DimeStallSession | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -139,7 +139,7 @@ export function ToolsGarageProvider({
     await client.signOut();
   }, [client]);
 
-  const value = useMemo<ToolsGarageReactState>(
+  const value = useMemo<DimeStallReactState>(
     () => ({
       loading,
       session,
@@ -156,37 +156,37 @@ export function ToolsGarageProvider({
   );
 
   return (
-    <ToolsGarageContext.Provider value={value}>
+    <DimeStallContext.Provider value={value}>
       {children}
-    </ToolsGarageContext.Provider>
+    </DimeStallContext.Provider>
   );
 }
 
 /**
- * Reads the current Tools Garage auth and entitlement state from {@link ToolsGarageProvider}.
- * @throws {Error} When called outside a `<ToolsGarageProvider />`.
+ * Reads the current DimeStall auth and entitlement state from {@link DimeStallProvider}.
+ * @throws {Error} When called outside a `<DimeStallProvider />`.
  */
-export function useToolsGarage(): ToolsGarageReactState {
-  const ctx = useContext(ToolsGarageContext);
+export function useDimeStall(): DimeStallReactState {
+  const ctx = useContext(DimeStallContext);
   if (!ctx) {
     throw new Error(
-      "useToolsGarage must be used inside a <ToolsGarageProvider />."
+      "useDimeStall must be used inside a <DimeStallProvider />."
     );
   }
   return ctx;
 }
 
 /**
- * Ready-to-use "Sign in with Tools Garage" button connected to {@link useToolsGarage}.
+ * Ready-to-use "Sign in with DimeStall" button connected to {@link useDimeStall}.
  * Passing `className` disables the default inline styles so Tailwind or custom CSS classes apply cleanly.
  */
-export function SignInWithToolsGarageButton({
-  label = "Sign in with Tools Garage",
+export function SignInWithDimeStallButton({
+  label = "Sign in with DimeStall",
   returnTo,
   className,
   style,
 }: {
-  /** Button label text (default: `"Sign in with Tools Garage"`). */
+  /** Button label text (default: `"Sign in with DimeStall"`). */
   label?: string;
   /** Optional post-login path forwarded to `signIn({ returnTo })`. */
   returnTo?: string;
@@ -195,7 +195,7 @@ export function SignInWithToolsGarageButton({
   /** Optional inline style overrides. */
   style?: React.CSSProperties;
 }) {
-  const { signIn, loading } = useToolsGarage();
+  const { signIn, loading } = useDimeStall();
   return (
     <button
       type="button"

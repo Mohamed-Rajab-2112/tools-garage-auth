@@ -1,19 +1,19 @@
 {
-  "name": "@tools-garage/auth",
+  "name": "@dimestall/auth",
   "version": "0.1.2",
-  "description": "Zero-dependency client SDK for Sign in with Tools Garage (OAuth 2.0 PKCE + OIDC + Entitlement Sync + License Key Verification).",
+  "description": "Zero-dependency client SDK for Sign in with DimeStall (OAuth 2.0 PKCE + OIDC + Entitlement Sync + License Key Verification).",
   "license": "MIT",
-  "author": "Tools Garage",
-  "homepage": "https://toolsgarage.com/docs",
+  "author": "DimeStall",
+  "homepage": "https://dimestall.com/docs",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Mohamed-Rajab-2112/tools-garage-auth.git"
+    "url": "git+https://github.com/Mohamed-Rajab-2112/dimestall-auth.git"
   },
   "bugs": {
-    "url": "https://github.com/Mohamed-Rajab-2112/tools-garage-auth/issues"
+    "url": "https://github.com/Mohamed-Rajab-2112/dimestall-auth/issues"
   },
   "keywords": [
-    "tools-garage",
+    "dimestall",
     "oauth",
     "oidc",
     "pkce",
