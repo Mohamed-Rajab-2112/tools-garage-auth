@@ -859,3 +859,13 @@ export function createDimeStallAuth(
 ): DimeStallAuthClient {
   return new DimeStallAuthClient(config);
 }
+
+// Canonical single-word "Dimestall" exports (non-breaking aliases alongside DimeStall* exports)
+export type DimestallScope = DimeStallScope;
+export type DimestallUser = DimeStallUser;
+export type DimestallEntitlement = DimeStallEntitlement;
+export type DimestallSession = DimeStallSession;
+export type DimestallAuthConfig = DimeStallAuthConfig;
+export const DimestallAuthError = DimeStallAuthError;
+export const DimestallAuthClient = DimeStallAuthClient;
+export const createDimestallAuth = createDimeStallAuth;

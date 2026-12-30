@@ -214,8 +214,8 @@ export function SignInWithDimeStallButton({
               padding: "0 18px",
               borderRadius: "10px",
               border: "none",
-              background: "#1c1917",
-              color: "#ffffff",
+              background: "#0a1a33",
+              color: "#f4f5f7",
               fontWeight: 600,
               fontSize: "14px",
               cursor: loading ? "wait" : "pointer",
@@ -226,22 +226,30 @@ export function SignInWithDimeStallButton({
       <svg
         width="16"
         height="16"
-        viewBox="0 0 24 24"
+        viewBox="0 0 36 36"
         fill="none"
         aria-hidden="true"
       >
-        <rect
-          x="3"
-          y="4"
-          width="18"
-          height="16"
-          rx="3"
-          stroke="currentColor"
-          strokeWidth="2"
+        <circle cx="18" cy="18" r="15.5" stroke="currentColor" strokeWidth="2.4" />
+        <path
+          d="M5.4 23.2C8.6 18.2 13.6 16.4 18.2 18.8C22.4 21 26.8 20.1 30.8 16.4C30.4 24.4 24.7 31 18 31C12.2 31 7.4 27.9 5.4 23.2Z"
+          fill="currentColor"
         />
-        <path d="M3 9.5h18M12 9.5V20" stroke="currentColor" strokeWidth="2" />
+        <path
+          d="M6.8 17.8C9.8 12.1 15.6 9.8 20.4 12.2C23.1 13.6 24.1 16.6 21.8 17.8C19.9 18.8 17.8 17.5 17.9 15.7"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
       </svg>
       <span>{label}</span>
     </button>
   );
 }
+
+// Canonical single-word "Dimestall" React aliases
+export type DimestallReactState = DimeStallReactState;
+export const DimestallProvider = DimeStallProvider;
+export const useDimestall = useDimeStall;
+export const DimestallSignInButton = SignInWithDimeStallButton;
+export const SignInWithDimestallButton = SignInWithDimeStallButton;
