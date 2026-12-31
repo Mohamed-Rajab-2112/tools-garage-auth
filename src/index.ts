@@ -15,22 +15,51 @@ export interface DimeStallUser {
   email?: string;
 }
 
+/** How the signed-in user obtained their active license. */
+export type DimeStallOwnershipSource = "purchase" | "free_claim" | "creator";
+
+/** Whether the app listing is free ($0) or paid. */
+export type DimeStallPricingType = "free" | "paid";
+
 /** License ownership and entitlement state for a specific DimeStall app. */
 export interface DimeStallEntitlement {
-  /** `true` if the user owns an active (non-refunded) license or is the app creator. */
+  /** `true` if the user owns an active (non-refunded) license, free claim, or is the app creator. */
   licensed: boolean;
   /** DimeStall app URL slug. */
   toolSlug: string;
   /** Granted license tier, or `null` when unlicensed. */
   licenseType: "personal" | "commercial" | "source_included" | null;
-  /** Whether access comes from a completed purchase or creator ownership. */
-  ownershipSource: "purchase" | "creator" | null;
-  /** ISO-8601 timestamp of purchase (or creation for creators), or `null`. */
+  /** Whether access comes from a paid purchase, a $0 free claim, or creator ownership. */
+  ownershipSource: DimeStallOwnershipSource | null;
+  /** ISO-8601 timestamp of purchase/claim (or creation for creators), or `null`. */
   purchasedAt: string | null;
   /** Optional signed entitlement token returned by `/api/v1/entitlements/check`. */
   entitlementToken?: string | null;
   /** ISO-8601 timestamp when this entitlement snapshot was last verified. */
   checkedAt?: string;
+  /** Whether the product is listed as `"free"` ($0) or `"paid"`. */
+  pricingType?: DimeStallPricingType;
+  /** Listed price in integer cents (`0` for free apps, e.g. `599` for $5.99). */
+  priceCents?: number;
+  /** ISO-4217 currency code (currently `"USD"`). */
+  currency?: string;
+  /** Dimestall checkout URL when the app is paid and not yet owned; `null` when licensed or free. */
+  purchaseUrl?: string | null;
+}
+
+/** Optional behavior flags for {@link DimeStallAuthClient.handleCallback}. */
+export interface HandleCallbackOptions {
+  /**
+   * Opt-in one-shot redirect to Dimestall checkout after saving the session
+   * when the signed-in user does not yet own a paid app.
+   *
+   * STRICT STORE RULE: Keep `false` (default) in Google Play (Android) and
+   * Apple App Store (iOS) binaries. Safe for Web, Desktop, Chrome Extensions,
+   * and direct (non-store) distributions.
+   */
+  redirectToPurchaseIfUnlicensed?: boolean;
+  /** Custom navigation hook for purchase redirect (e.g. Electron `shell.openExternal` or Tauri `openUrl`). */
+  navigateToPurchase?: (url: string) => void | Promise<void>;
 }
 
 /** Persisted OAuth 2.0 / OIDC session managed by {@link DimeStallAuthClient}. */
@@ -329,6 +358,156 @@ function resolveStorage(
   return opt;
 }
 
+function isLoopbackHost(hostname: string): boolean {
+  const h = hostname.toLowerCase();
+  return h === "localhost" || h === "127.0.0.1" || h === "[::1]" || h === "::1";
+}
+
+/**
+ * Returns `true` when `entitlement` explicitly represents a `$0` free product.
+ */
+export function isEntitlementExplicitlyFree(
+  entitlement: DimeStallEntitlement | null | undefined
+): boolean {
+  if (!entitlement) return false;
+  if (entitlement.pricingType === "free") return true;
+  if (entitlement.pricingType === undefined && entitlement.priceCents === 0) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Formats a paid entitlement's `priceCents` + `currency` (e.g. `599` + `"USD"` -> `"$5.99"`).
+ * Returns `null` for free apps or when pricing metadata is absent.
+ */
+export function formatEntitlementPrice(
+  entitlement: Pick<DimeStallEntitlement, "priceCents" | "currency"> | null | undefined,
+  locale?: string
+): string | null {
+  const cents = entitlement?.priceCents;
+  if (typeof cents !== "number" || !Number.isFinite(cents) || cents <= 0) {
+    return null;
+  }
+  const currency = (entitlement?.currency || "USD").trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(currency)) {
+    return null;
+  }
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency,
+    }).format(cents / 100);
+  } catch {
+    return `$${(cents / 100).toFixed(2)}`;
+  }
+}
+
+/**
+ * Validates that a candidate purchase/checkout URL is safe to open on the
+ * configured Dimestall issuer origin (HTTPS + matching host or subdomain,
+ * with no embedded credentials; HTTP allowed strictly for matching localhost dev issuers).
+ */
+export function isSafeDimestallPurchaseUrl(
+  candidateUrl: string | null | undefined,
+  issuer: string
+): boolean {
+  const trimmed = candidateUrl?.trim();
+  if (!trimmed) return false;
+  let parsed: URL;
+  let issuerUrl: URL;
+  try {
+    parsed = new URL(trimmed);
+    issuerUrl = new URL(issuer);
+  } catch {
+    return false;
+  }
+  if (parsed.username || parsed.password) return false;
+
+  const host = parsed.hostname.toLowerCase();
+  const issuerHost = issuerUrl.hostname.toLowerCase();
+  if (!host || !issuerHost) return false;
+
+  if (parsed.protocol === "https:") {
+    return host === issuerHost || host.endsWith(`.${issuerHost}`);
+  }
+  if (
+    parsed.protocol === "http:" &&
+    issuerUrl.protocol === "http:" &&
+    isLoopbackHost(issuerHost)
+  ) {
+    return parsed.host.toLowerCase() === issuerUrl.host.toLowerCase();
+  }
+  return false;
+}
+
+interface RawEntitlementPayload {
+  active?: boolean;
+  licensed?: boolean;
+  toolSlug?: string;
+  tool_slug?: string;
+  licenseType?: DimeStallEntitlement["licenseType"];
+  license_type?: DimeStallEntitlement["licenseType"];
+  ownershipSource?: DimeStallEntitlement["ownershipSource"];
+  ownership_source?: DimeStallEntitlement["ownershipSource"];
+  purchasedAt?: string | null;
+  purchased_at?: string | null;
+  entitlementToken?: string | null;
+  checkedAt?: string;
+  checked_at?: string;
+  pricingType?: DimeStallPricingType;
+  pricing_type?: DimeStallPricingType;
+  priceCents?: number;
+  price_cents?: number;
+  currency?: string;
+  purchaseUrl?: string | null;
+  purchase_url?: string | null;
+}
+
+function parseRawEntitlement(
+  raw: RawEntitlementPayload | undefined,
+  fallbackSlug: string
+): DimeStallEntitlement {
+  const rawPriceCents =
+    typeof raw?.priceCents === "number"
+      ? raw.priceCents
+      : typeof raw?.price_cents === "number"
+        ? raw.price_cents
+        : undefined;
+  const rawPricingType = raw?.pricingType ?? raw?.pricing_type;
+  const rawPurchaseUrl =
+    raw?.purchaseUrl !== undefined ? raw.purchaseUrl : raw?.purchase_url;
+
+  return {
+    licensed: Boolean(raw?.active ?? raw?.licensed),
+    toolSlug: raw?.toolSlug || raw?.tool_slug || fallbackSlug,
+    licenseType: raw?.licenseType ?? raw?.license_type ?? null,
+    ownershipSource: raw?.ownershipSource ?? raw?.ownership_source ?? null,
+    purchasedAt: raw?.purchasedAt ?? raw?.purchased_at ?? null,
+    ...(raw?.entitlementToken !== undefined
+      ? { entitlementToken: raw.entitlementToken }
+      : {}),
+    checkedAt: raw?.checkedAt || raw?.checked_at || new Date().toISOString(),
+    ...(rawPricingType === "free" || rawPricingType === "paid"
+      ? { pricingType: rawPricingType }
+      : {}),
+    ...(typeof rawPriceCents === "number" && Number.isFinite(rawPriceCents)
+      ? { priceCents: rawPriceCents }
+      : {}),
+    ...(typeof raw?.currency === "string" && raw.currency.trim()
+      ? { currency: raw.currency.trim().toUpperCase() }
+      : {}),
+    ...(rawPurchaseUrl !== undefined
+      ? {
+          purchaseUrl:
+            typeof rawPurchaseUrl === "string" && rawPurchaseUrl.trim()
+              ? rawPurchaseUrl.trim()
+              : null,
+        }
+      : {}),
+  };
+}
+
 /**
  * Client for **Sign in with DimeStall** (OAuth 2.0 PKCE `S256` + OIDC + live entitlements)
  * and DimeStall Managed License Key verification.
@@ -481,10 +660,19 @@ export class DimeStallAuthClient {
    * Completes the OAuth 2.0 callback by validating CSRF `state`, exchanging `?code=`
    * with the stored PKCE verifier, verifying the OIDC `nonce`, and persisting the session.
    *
+   * When `options.redirectToPurchaseIfUnlicensed` is `true` (opt-in, non-Store apps only)
+   * and the user does not own a paid product, navigates once to the validated Dimestall
+   * checkout URL **after** persisting the session so returning without buying keeps the
+   * user signed in without a redirect loop.
+   *
    * @param callbackUrl Full callback URL (defaults to `window.location.href` in browsers).
+   * @param options Optional post-callback behavior (e.g. one-shot purchase redirect for non-Store apps).
    * @throws {DimeStallAuthError} When the callback is missing parameters, fails state/nonce validation, or token exchange fails.
    */
-  async handleCallback(callbackUrl?: string): Promise<DimeStallSession> {
+  async handleCallback(
+    callbackUrl?: string,
+    options?: HandleCallbackOptions
+  ): Promise<DimeStallSession> {
     const targetUrl =
       callbackUrl ??
       (typeof window !== "undefined" ? window.location.href : "");
@@ -557,13 +745,7 @@ export class DimeStallAuthClient {
       expires_in?: number;
       scope?: string;
       user?: DimeStallUser;
-      entitlement?: {
-        licensed?: boolean;
-        tool_slug?: string;
-        license_type?: DimeStallEntitlement["licenseType"];
-        ownership_source?: DimeStallEntitlement["ownershipSource"];
-        purchased_at?: string | null;
-      };
+      entitlement?: RawEntitlementPayload;
     };
 
     if (!res.ok || !data.access_token || !data.user) {
@@ -590,19 +772,49 @@ export class DimeStallAuthClient {
       expiresAt: Date.now() + (data.expires_in ?? 3600) * 1000,
       scope: data.scope ?? this.scopes.join(" "),
       user: data.user,
-      entitlement: {
-        licensed: Boolean(data.entitlement?.licensed),
-        toolSlug: data.entitlement?.tool_slug || this.clientId,
-        licenseType: data.entitlement?.license_type ?? null,
-        ownershipSource: data.entitlement?.ownership_source ?? null,
-        purchasedAt: data.entitlement?.purchased_at ?? null,
-        checkedAt: new Date().toISOString(),
-      },
+      entitlement: parseRawEntitlement(data.entitlement, this.clientId),
       returnTo: pkce.returnTo,
     };
 
     await this.saveSession(session);
+
+    if (options?.redirectToPurchaseIfUnlicensed) {
+      const purchaseUrl = this.resolvePurchaseUrl(session.entitlement);
+      if (purchaseUrl) {
+        if (options.navigateToPurchase) {
+          await options.navigateToPurchase(purchaseUrl);
+        } else if (typeof window !== "undefined") {
+          window.location.assign(purchaseUrl);
+        }
+      }
+    }
+
     return session;
+  }
+
+  /**
+   * Returns a validated Dimestall checkout URL for an unlicensed paid entitlement,
+   * or `null` when the user is already licensed or the product is explicitly free.
+   *
+   * STRICT STORE RULE: Do NOT call or render purchase redirects/buttons inside
+   * native Google Play (Android) or Apple App Store (iOS) binaries.
+   */
+  resolvePurchaseUrl(
+    entitlement?: DimeStallEntitlement | null
+  ): string | null {
+    const ent = entitlement ?? this.cachedSession?.entitlement ?? null;
+    if (!ent || ent.licensed || isEntitlementExplicitlyFree(ent)) {
+      return null;
+    }
+    if (
+      ent.purchaseUrl &&
+      isSafeDimestallPurchaseUrl(ent.purchaseUrl, this.issuer)
+    ) {
+      return ent.purchaseUrl.trim();
+    }
+    const slug = (ent.toolSlug || this.clientId).trim();
+    if (!slug) return null;
+    return `${this.issuer}/checkout/${encodeURIComponent(slug)}`;
   }
 
   /**
@@ -637,13 +849,7 @@ export class DimeStallAuthClient {
         expires_in?: number;
         scope?: string;
         user?: DimeStallUser;
-        entitlement?: {
-          licensed?: boolean;
-          tool_slug?: string;
-          license_type?: DimeStallEntitlement["licenseType"];
-          ownership_source?: DimeStallEntitlement["ownershipSource"];
-          purchased_at?: string | null;
-        };
+        entitlement?: RawEntitlementPayload;
       };
 
       if (!res.ok || !data.access_token) {
@@ -658,14 +864,7 @@ export class DimeStallAuthClient {
         expiresAt: Date.now() + (data.expires_in ?? 3600) * 1000,
         scope: data.scope ?? current.scope,
         user: data.user ?? current.user,
-        entitlement: {
-          licensed: Boolean(data.entitlement?.licensed),
-          toolSlug: data.entitlement?.tool_slug || this.clientId,
-          licenseType: data.entitlement?.license_type ?? null,
-          ownershipSource: data.entitlement?.ownership_source ?? null,
-          purchasedAt: data.entitlement?.purchased_at ?? null,
-          checkedAt: new Date().toISOString(),
-        },
+        entitlement: parseRawEntitlement(data.entitlement, this.clientId),
       };
 
       await this.saveSession(updated);
@@ -768,15 +967,7 @@ export class DimeStallAuthClient {
       };
     }
 
-    const data = (await res.json().catch(() => ({}))) as {
-      active?: boolean;
-      toolSlug?: string;
-      licenseType?: DimeStallEntitlement["licenseType"];
-      ownershipSource?: DimeStallEntitlement["ownershipSource"];
-      purchasedAt?: string | null;
-      entitlementToken?: string | null;
-      checkedAt?: string;
-    };
+    const data = (await res.json().catch(() => ({}))) as RawEntitlementPayload;
 
     if (!res.ok) {
       throw new DimeStallAuthError(
@@ -786,13 +977,8 @@ export class DimeStallAuthClient {
     }
 
     const freshEntitlement: DimeStallEntitlement = {
-      licensed: Boolean(data.active),
-      toolSlug: data.toolSlug || this.clientId,
-      licenseType: data.licenseType ?? null,
-      ownershipSource: data.ownershipSource ?? null,
-      purchasedAt: data.purchasedAt ?? null,
+      ...parseRawEntitlement(data, this.clientId),
       entitlementToken: data.entitlementToken ?? null,
-      checkedAt: data.checkedAt || new Date().toISOString(),
     };
 
     const latest = (await this.getSession()) ?? session;
@@ -863,6 +1049,8 @@ export function createDimeStallAuth(
 // Canonical single-word "Dimestall" exports (non-breaking aliases alongside DimeStall* exports)
 export type DimestallScope = DimeStallScope;
 export type DimestallUser = DimeStallUser;
+export type DimestallOwnershipSource = DimeStallOwnershipSource;
+export type DimestallPricingType = DimeStallPricingType;
 export type DimestallEntitlement = DimeStallEntitlement;
 export type DimestallSession = DimeStallSession;
 export type DimestallAuthConfig = DimeStallAuthConfig;

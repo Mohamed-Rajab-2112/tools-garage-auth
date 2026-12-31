@@ -420,12 +420,20 @@ Generates a cryptographically random PKCE `S256` verifier/challenge pair, CSRF `
 | `redirect` | `boolean` | `true` | Set to `false` to return `{ authorizeUrl, state }` without calling `window.location.assign` or `navigate`. |
 | `navigate` | `(url: string) => void \| Promise<void>` | `window.location.assign` | Custom navigation hook (e.g. Electron `shell.openExternal` or Tauri opener). |
 
-#### `client.handleCallback(callbackUrl?: string)`
+#### `client.handleCallback(callbackUrl?: string, options?: HandleCallbackOptions)`
 
 Validates the OAuth callback URL (`window.location.href` by default in browsers), verifies CSRF `state`, exchanges the authorization `code` + PKCE `code_verifier` at `POST /api/v1/oauth/token`, checks the `id_token` `nonce` claim, persists the session, notifies `onAuthStateChange` listeners, and clears the temporary PKCE state.
 
+- **Free apps (`$0`):** Published free listings auto-claim during OAuth login, so `session.entitlement.licensed` is already `true` (`ownershipSource: "free_claim"`).
+- **Paid apps (non-Store opt-in):** Pass `{ redirectToPurchaseIfUnlicensed: true }` (optionally with `navigateToPurchase`) on Web, Desktop, Chrome Extensions, or direct distributions to perform a **one-shot** redirect to the validated Dimestall checkout URL after persisting the session (so returning without buying keeps the user signed in without a redirect loop). **Keep `false` (default) in Google Play & Apple App Store binaries.**
 - **Returns:** `Promise<DimeStallSession>`
 - **Throws:** `DimeStallAuthError` (`MISSING_CALLBACK_URL`, `MISSING_CODE`, `INVALID_OAUTH_STATE`, `TOKEN_EXCHANGE_FAILED`, `INVALID_NONCE`, or the OAuth `error` query param / server error code).
+
+#### `client.resolvePurchaseUrl(entitlement?: DimeStallEntitlement | null)`
+
+Returns a validated Dimestall checkout URL (HTTPS + configured issuer host, no credentials) when the user is signed in without an active license for a **paid** app, or `null` when already licensed or explicitly free (`pricingType === "free"` / `priceCents === 0`).
+
+> **Mobile Store Rule:** Never open `purchaseUrl` or render `<BuyOnDimeStallButton />` inside native Google Play or Apple App Store binaries.
 
 #### `client.getSession()`
 
@@ -585,14 +593,26 @@ export interface DimeStallUser {
   email?: string; // Present only when "email" scope is enabled & requested
 }
 
+export type DimeStallOwnershipSource = "purchase" | "free_claim" | "creator";
+export type DimeStallPricingType = "free" | "paid";
+
 export interface DimeStallEntitlement {
   licensed: boolean;
   toolSlug: string;
   licenseType: "personal" | "commercial" | "source_included" | null;
-  ownershipSource: "purchase" | "creator" | null;
+  ownershipSource: DimeStallOwnershipSource | null;
   purchasedAt: string | null;
   entitlementToken?: string | null;
   checkedAt?: string;
+  pricingType?: DimeStallPricingType;
+  priceCents?: number;
+  currency?: string;
+  purchaseUrl?: string | null;
+}
+
+export interface HandleCallbackOptions {
+  redirectToPurchaseIfUnlicensed?: boolean;
+  navigateToPurchase?: (url: string) => void | Promise<void>;
 }
 
 export interface DimeStallSession {

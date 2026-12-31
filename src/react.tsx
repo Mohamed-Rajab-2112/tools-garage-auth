@@ -6,14 +6,17 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
-import type {
-  SignInOptions,
-  DimeStallAuthClient,
-  DimeStallEntitlement,
-  DimeStallSession,
-  DimeStallUser,
+import {
+  formatEntitlementPrice,
+  type HandleCallbackOptions,
+  type SignInOptions,
+  type DimeStallAuthClient,
+  type DimeStallEntitlement,
+  type DimeStallSession,
+  type DimeStallUser,
 } from "./index";
 
 /** Auth and entitlement state exposed by {@link useDimeStall}. */
@@ -28,12 +31,22 @@ export interface DimeStallReactState {
   entitlement: DimeStallEntitlement | null;
   /** Convenience shorthand for `Boolean(session?.entitlement.licensed)`. */
   isLicensed: boolean;
+  /**
+   * Validated Dimestall checkout URL when the signed-in user does not yet own a
+   * paid product (`null` when signed out, licensed, or free).
+   *
+   * STRICT STORE RULE: Ignore in Google Play (Android) and Apple App Store (iOS) binaries.
+   */
+  purchaseUrl: string | null;
   /** Latest human-readable authentication error message, or `null`. */
   error: string | null;
   /** Starts the OAuth 2.0 PKCE sign-in flow. */
   signIn: (options?: SignInOptions) => Promise<void>;
   /** Exchanges an OAuth callback URL (`window.location.href` by default) for a session. */
-  handleCallback: (url?: string) => Promise<DimeStallSession>;
+  handleCallback: (
+    url?: string,
+    options?: HandleCallbackOptions
+  ) => Promise<DimeStallSession>;
   /** Forces a live entitlement verification against DimeStall (`forceRefresh: true`). */
   refreshEntitlement: () => Promise<void>;
   /** Revokes tokens and clears the current session. */
@@ -49,17 +62,34 @@ const DimeStallContext = createContext<DimeStallReactState | null>(null);
 export function DimeStallProvider({
   client,
   autoHandleCallback = false,
+  redirectToPurchaseIfUnlicensed = false,
+  navigateToPurchase,
+  autoRefreshOnFocus = false,
   children,
 }: {
   /** Shared client instance created with `createDimeStallAuth()`. */
   client: DimeStallAuthClient;
   /** When `true`, automatically calls `client.handleCallback()` on mount if `?code=` is present in the URL. */
   autoHandleCallback?: boolean;
+  /**
+   * Opt-in one-shot redirect to Dimestall checkout when `autoHandleCallback` completes
+   * for a signed-in user who does not own a paid product.
+   * Keep `false` (default) in Google Play / Apple App Store builds.
+   */
+  redirectToPurchaseIfUnlicensed?: boolean;
+  /** Optional custom navigation hook for `redirectToPurchaseIfUnlicensed`. */
+  navigateToPurchase?: (url: string) => void | Promise<void>;
+  /**
+   * When `true` and signed in without an active license, automatically re-verifies
+   * entitlement when the browser tab regains focus (unlocks immediately on return from checkout).
+   */
+  autoRefreshOnFocus?: boolean;
   children: React.ReactNode;
 }) {
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState<DimeStallSession | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const lastFocusRefreshMs = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -74,7 +104,10 @@ export function DimeStallProvider({
           typeof window !== "undefined" &&
           new URLSearchParams(window.location.search).has("code")
         ) {
-          const s = await client.handleCallback(window.location.href);
+          const s = await client.handleCallback(window.location.href, {
+            redirectToPurchaseIfUnlicensed,
+            navigateToPurchase,
+          });
           if (active) setSession(s);
         } else {
           const existing = await client.getSession();
@@ -93,7 +126,45 @@ export function DimeStallProvider({
       active = false;
       unsub();
     };
-  }, [client, autoHandleCallback]);
+  }, [
+    client,
+    autoHandleCallback,
+    redirectToPurchaseIfUnlicensed,
+    navigateToPurchase,
+  ]);
+
+  useEffect(() => {
+    if (
+      !autoRefreshOnFocus ||
+      typeof window === "undefined" ||
+      !session ||
+      session.entitlement.licensed
+    ) {
+      return;
+    }
+
+    const triggerRefresh = () => {
+      if (
+        typeof document !== "undefined" &&
+        document.visibilityState === "hidden"
+      ) {
+        return;
+      }
+      const now = Date.now();
+      if (now - lastFocusRefreshMs.current < 2000) return;
+      lastFocusRefreshMs.current = now;
+      void client.getEntitlement({ forceRefresh: true }).catch(() => {
+        // Ignore transient offline errors on background focus refresh
+      });
+    };
+
+    window.addEventListener("focus", triggerRefresh);
+    document.addEventListener("visibilitychange", triggerRefresh);
+    return () => {
+      window.removeEventListener("focus", triggerRefresh);
+      document.removeEventListener("visibilitychange", triggerRefresh);
+    };
+  }, [autoRefreshOnFocus, client, session]);
 
   const signIn = useCallback(
     async (options?: SignInOptions) => {
@@ -104,11 +175,11 @@ export function DimeStallProvider({
   );
 
   const handleCallback = useCallback(
-    async (url?: string) => {
+    async (url?: string, options?: HandleCallbackOptions) => {
       setLoading(true);
       setError(null);
       try {
-        return await client.handleCallback(url);
+        return await client.handleCallback(url, options);
       } catch (err) {
         const msg = err instanceof Error ? err.message : "Callback failed";
         setError(msg);
@@ -139,6 +210,11 @@ export function DimeStallProvider({
     await client.signOut();
   }, [client]);
 
+  const purchaseUrl = useMemo(
+    () => (session ? client.resolvePurchaseUrl(session.entitlement) : null),
+    [client, session]
+  );
+
   const value = useMemo<DimeStallReactState>(
     () => ({
       loading,
@@ -146,13 +222,23 @@ export function DimeStallProvider({
       user: session?.user ?? null,
       entitlement: session?.entitlement ?? null,
       isLicensed: Boolean(session?.entitlement.licensed),
+      purchaseUrl,
       error,
       signIn,
       handleCallback,
       refreshEntitlement,
       signOut,
     }),
-    [loading, session, error, signIn, handleCallback, refreshEntitlement, signOut]
+    [
+      loading,
+      session,
+      purchaseUrl,
+      error,
+      signIn,
+      handleCallback,
+      refreshEntitlement,
+      signOut,
+    ]
   );
 
   return (
@@ -247,9 +333,90 @@ export function SignInWithDimeStallButton({
   );
 }
 
+/**
+ * Ready-to-use "Buy through Dimestall" button connected to {@link useDimeStall}.
+ * Automatically hides itself when the user is already licensed or the product is free.
+ *
+ * STRICT STORE RULE: For Web, Desktop, Extension, and direct distributions ONLY —
+ * NEVER render inside Google Play (Android) or Apple App Store (iOS) binaries.
+ */
+export function BuyOnDimeStallButton({
+  label = "Buy through Dimestall",
+  showPrice = true,
+  openInNewTab = false,
+  navigate,
+  className,
+  style,
+}: {
+  /** Base button label text (default: `"Buy through Dimestall"`). */
+  label?: string;
+  /** Appends formatted price (e.g. `" ($5.99)"`) when pricing metadata is available (default: `true`). */
+  showPrice?: boolean;
+  /** Opens checkout in a new tab (`target="_blank"`) instead of navigating the current tab. */
+  openInNewTab?: boolean;
+  /** Optional custom navigation handler (e.g. Electron `shell.openExternal` or Tauri `openUrl`). */
+  navigate?: (url: string) => void | Promise<void>;
+  /** Custom CSS / Tailwind class names (replaces default inline styles when provided). */
+  className?: string;
+  /** Optional inline style overrides. */
+  style?: React.CSSProperties;
+}) {
+  const { isLicensed, purchaseUrl, entitlement } = useDimeStall();
+  if (isLicensed || !purchaseUrl) return null;
+
+  const formattedPrice = showPrice ? formatEntitlementPrice(entitlement) : null;
+  const displayLabel = formattedPrice ? `${label} (${formattedPrice})` : label;
+
+  const defaultStyle: React.CSSProperties | undefined = className
+    ? style
+    : {
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: "8px",
+        height: "42px",
+        padding: "0 18px",
+        borderRadius: "10px",
+        border: "none",
+        background: "#059669",
+        color: "#ffffff",
+        fontWeight: 600,
+        fontSize: "14px",
+        textDecoration: "none",
+        cursor: "pointer",
+        ...style,
+      };
+
+  if (navigate) {
+    return (
+      <button
+        type="button"
+        onClick={() => void navigate(purchaseUrl)}
+        className={className}
+        style={defaultStyle}
+      >
+        <span>{displayLabel}</span>
+      </button>
+    );
+  }
+
+  return (
+    <a
+      href={purchaseUrl}
+      target={openInNewTab ? "_blank" : undefined}
+      rel={openInNewTab ? "noopener noreferrer" : undefined}
+      className={className}
+      style={defaultStyle}
+    >
+      <span>{displayLabel}</span>
+    </a>
+  );
+}
+
 // Canonical single-word "Dimestall" React aliases
 export type DimestallReactState = DimeStallReactState;
 export const DimestallProvider = DimeStallProvider;
 export const useDimestall = useDimeStall;
 export const DimestallSignInButton = SignInWithDimeStallButton;
 export const SignInWithDimestallButton = SignInWithDimeStallButton;
+export const BuyOnDimestallButton = BuyOnDimeStallButton;
