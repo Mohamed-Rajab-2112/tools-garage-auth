@@ -96,7 +96,7 @@ export interface TokenStorage {
 export interface DimeStallAuthConfig {
   /** Your app's DimeStall OAuth Client ID (or app URL slug alias). */
   clientId: string;
-  /** Registered callback URL (must match your Seller Console Allowlist). */
+  /** Registered callback URL (must match your Creator Studio Allowlist). */
   redirectUri: string;
   /** DimeStall origin (default: `"https://dimestall.com"`). */
   issuer?: string;

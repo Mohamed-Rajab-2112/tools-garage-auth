@@ -1,6 +1,6 @@
 {
   "name": "@dimestall/auth",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Zero-dependency client SDK for Sign in with DimeStall (OAuth 2.0 PKCE + OIDC + Entitlement Sync + License Key Verification).",
   "license": "MIT",
   "author": "DimeStall",

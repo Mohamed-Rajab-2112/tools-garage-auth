@@ -13,13 +13,13 @@ Works in **Browsers**, **React 18/19 & Next.js (App Router)**, **Electron**, **T
 >
 > **Want AI-assisted setup?** Connect our optional, local, read-only MCP server (`npx -y @dimestall/mcp`) in Cursor, Claude Code, VS Code, Windsurf, or Antigravity to inspect your stack, generate tailored code for your review, and audit your config automatically — or follow the manual guide below. See **[dimestall.com/docs#setup-mode](https://dimestall.com/docs#setup-mode)**.
 >
-> **Building a Node.js backend?** Pair this package with [`@dimestall/server`](https://www.npmjs.com/package/@dimestall/server) for offline RS256 JWKS token verification, HMAC-signed purchase/refund webhooks, dynamic key fulfillment, and Seller Key Pool CI/CD.
+> **Building a Node.js backend?** Pair this package with [`@dimestall/server`](https://www.npmjs.com/package/@dimestall/server) for offline RS256 JWKS token verification, HMAC-signed purchase/refund webhooks, dynamic key fulfillment, and Creator Key Pool CI/CD.
 
 ---
 
 ## Table of Contents
 
-- [Prerequisites (Seller Console Setup)](#prerequisites-seller-console-setup)
+- [Prerequisites (Creator Studio Setup)](#prerequisites-creator-console-setup)
 - [Installation & Entry Points](#installation--entry-points)
 - [Quickstart Guides](#quickstart-guides)
   - [Browser / SPA (Vanilla JS / TypeScript / Vite)](#browser--spa-vanilla-js--typescript--vite)
@@ -41,11 +41,11 @@ Works in **Browsers**, **React 18/19 & Next.js (App Router)**, **Electron**, **T
 
 ---
 
-## Prerequisites (Seller Console Setup)
+## Prerequisites (Creator Studio Setup)
 
 Before using **Sign in with DimeStall (OIDC)**:
 
-1. Open **Seller Console → My Apps → Your App → Auth & Webhooks** (`https://dimestall.com/studio/apps/<your-slug>/auth`).
+1. Open **Creator Studio → My Apps → Your App → Auth & Webhooks** (`https://dimestall.com/studio/apps/<your-slug>/auth`).
 2. Enable **OIDC / OAuth 2.0 Sign-In**.
 3. Copy your **Client ID** (either your app's immutable OAuth Client ID or your app URL slug, which is accepted as a backwards-compatible alias).
 4. Add your exact **Allowed Redirect URIs** (one per line):
@@ -54,7 +54,7 @@ Before using **Sign in with DimeStall (OIDC)**:
    - Desktop / Native apps: a custom URI scheme (e.g. `myapp://oauth-callback`) or an RFC 8252 loopback URL (`http://127.0.0.1/callback` without a port allows any ephemeral loopback port on the same host and path; specifying a port enforces an exact match)
 5. *(Optional)* Enable the **`email` scope** toggle if your app requests `"email"` in `scopes`. By default, `["openid", "profile", "entitlements"]` are enabled.
 
-> **Creator Self-Testing Tip:** While developing or in `draft` status, signing in with your own Seller account automatically grants `entitlement.licensed === true` with `ownershipSource: "creator"`, so you can verify your full login & unlock flow end-to-end before submitting your app for review.
+> **Creator Self-Testing Tip:** While developing or in `draft` status, signing in with your own Creator account automatically grants `entitlement.licensed === true` with `ownershipSource: "creator"`, so you can verify your full login & unlock flow end-to-end before submitting your app for review.
 
 ---
 
@@ -266,7 +266,7 @@ export default function AuthCallbackPage() {
      "permissions": ["identity", "storage"]
    }
    ```
-2. Register the exact value of `chrome.identity.getRedirectURL("dimestall")` in **Seller Console → Auth & Webhooks**.
+2. Register the exact value of `chrome.identity.getRedirectURL("dimestall")` in **Creator Studio → Auth & Webhooks**.
 3. Use `createChromeStorageAdapter(chrome.storage.local)` with `signIn({ redirect: false })`:
 
 ```ts
@@ -313,7 +313,7 @@ const secureStorage: TokenStorage = {
 };
 
 // Register "http://127.0.0.1/callback" (portless RFC 8252 loopback)
-// or "myapp://oauth-callback" in Seller Console -> Auth & Webhooks.
+// or "myapp://oauth-callback" in Creator Studio -> Auth & Webhooks.
 const ds = createDimeStallAuth({
   clientId: "your-app-slug",
   redirectUri: "http://127.0.0.1:45800/callback",
@@ -356,7 +356,7 @@ if (result.valid) {
       break;
     case "MAX_ACTIVATIONS_REACHED":
       console.error(
-        `Device limit reached (${result.activatedDevices}/${result.maxDevices}). Deactivate an old device in your DimeStall Wallet.`
+        `Device limit reached (${result.activatedDevices}/${result.maxDevices}). Deactivate an old device in your DimeStall Library.`
       );
       break;
     case "TOOL_MISMATCH":
@@ -387,10 +387,10 @@ const ds = createDimeStallAuth(config: DimeStallAuthConfig): DimeStallAuthClient
 | Option | Type | Required | Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
 | `clientId` | `string` | Yes | — | Your app's DimeStall OAuth Client ID (or app URL slug alias). Automatically trimmed and lowercased. |
-| `redirectUri` | `string` | Yes | — | Exact callback URL registered in **Seller Console → Auth & Webhooks**. |
+| `redirectUri` | `string` | Yes | — | Exact callback URL registered in **Creator Studio → Auth & Webhooks**. |
 | `issuer` | `string` | No | `"https://dimestall.com"` | DimeStall OIDC issuer origin (trailing slashes stripped). |
 | `apiBaseUrl` | `string` | No | Same as `issuer` | Optional custom API origin if distinct from `issuer` (useful in local dev setups where web and API run on separate ports). |
-| `scopes` | `DimeStallScope[]` | No | `["openid", "profile", "entitlements"]` | Requested OIDC scopes. `"openid"` is always prepended automatically. Add `"email"` only if enabled in Seller Console. |
+| `scopes` | `DimeStallScope[]` | No | `["openid", "profile", "entitlements"]` | Requested OIDC scopes. `"openid"` is always prepended automatically. Add `"email"` only if enabled in Creator Studio. |
 | `storage` | `"localStorage" \| "sessionStorage" \| "memory" \| TokenStorage` | No | `"localStorage"` | Token & PKCE persistence backend. Browser storage adapters automatically fall back to in-memory storage during SSR or in Node.js. |
 | `fetch` | `typeof fetch` | No | `globalThis.fetch` | Custom `fetch` implementation for unit tests, proxies, or custom Electron/Node environments. |
 
@@ -675,9 +675,9 @@ try {
 | `ENTITLEMENT_CHECK_FAILED` | SDK | Non-401 failure returned by `/api/v1/entitlements/check`. |
 | `LICENSE_VERIFY_FAILED` | SDK | `/api/v1/licenses/verify` returned a malformed/non-JSON response. |
 | `access_denied` | OAuth | User declined consent on the DimeStall authorization page. |
-| `UNKNOWN_CLIENT` | Server | `clientId` was not found or OAuth sign-in is disabled in Seller Console. |
+| `UNKNOWN_CLIENT` | Server | `clientId` was not found or OAuth sign-in is disabled in Creator Studio. |
 | `INVALID_CODE` / `CODE_ALREADY_USED` / `CODE_EXPIRED` | Server | Authorization codes are single-use and expire after 5 minutes. |
-| `REDIRECT_URI_MISMATCH` | Server | `redirectUri` does not match the URI used during `signIn()` or the Seller Console allowlist. |
+| `REDIRECT_URI_MISMATCH` | Server | `redirectUri` does not match the URI used during `signIn()` or the Creator Studio allowlist. |
 | `INVALID_PKCE_VERIFIER` | Server | PKCE `S256` verification failed. |
 | `REFRESH_TOKEN_REUSE_DETECTED` | Server | A previously rotated refresh token was replayed; DimeStall revoked the token family for safety. Re-authenticate the user. |
 | `REFRESH_TOKEN_EXPIRED` | Server | 30-day refresh token expired. Re-authenticate the user. |
@@ -701,7 +701,7 @@ try {
 | Use Case | Recommended Package |
 | :--- | :--- |
 | Browser, React, Next.js client, Electron, Tauri, Chrome MV3 sign-in + `DS-XXXX` key checks | **`@dimestall/auth`** *(this package)* |
-| Node.js backend RS256 JWKS JWT verification, HMAC webhooks, Dynamic Fulfillment (`purchase.provision_key`), Seller Key Pool CI/CD | [`@dimestall/server`](https://www.npmjs.com/package/@dimestall/server) |
+| Node.js backend RS256 JWKS JWT verification, HMAC webhooks, Dynamic Fulfillment (`purchase.provision_key`), Creator Key Pool CI/CD | [`@dimestall/server`](https://www.npmjs.com/package/@dimestall/server) |
 | Native Android, iOS, Flutter, Python, Go, Rust | Standard OIDC (`https://dimestall.com/.well-known/openid-configuration`) + REST APIs |
 
 ### Standard OIDC Endpoints
@@ -726,11 +726,11 @@ try {
 
 ### Why is `session.user.email` `undefined`?
 DimeStall protects user privacy by default. To receive `email`, you must both:
-1. Enable the **`email` scope** in **Seller Console → Auth & Webhooks**, and
+1. Enable the **`email` scope** in **Creator Studio → Auth & Webhooks**, and
 2. Request `scopes: ["openid", "profile", "email", "entitlements"]` in `createDimeStallAuth()` or `signIn()`.
 
 ### Why do I get `REDIRECT_URI_MISMATCH`?
-Check trailing slashes, scheme (`http` vs `https`), and hostname. Every redirect URI must match an entry in **Seller Console → Auth & Webhooks** verbatim (the only wildcard allowed is an omitted port on `http://localhost/...` or `http://127.0.0.1/...` per RFC 8252).
+Check trailing slashes, scheme (`http` vs `https`), and hostname. Every redirect URI must match an entry in **Creator Studio → Auth & Webhooks** verbatim (the only wildcard allowed is an omitted port on `http://localhost/...` or `http://127.0.0.1/...` per RFC 8252).
 
 ### Is `@dimestall/auth` safe to import in Next.js SSR / Server Components?
 `createDimeStallAuth()` uses an SSR-safe browser storage wrapper that falls back to in-memory storage when `window` is undefined. The React helpers in `@dimestall/auth/react` include `"use client"` so they work seamlessly with the Next.js App Router.
