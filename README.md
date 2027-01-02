@@ -5,11 +5,11 @@
 [![zero dependencies](https://img.shields.io/badge/dependencies-0-16a34a)](https://www.npmjs.com/package/@dimestall/auth)
 [![TypeScript](https://img.shields.io/badge/TypeScript-ready-3178c6)](https://www.npmjs.com/package/@dimestall/auth)
 
-Zero-dependency client SDK for **Sign in with DimeStall** (OAuth 2.0 PKCE `S256` + OpenID Connect + Live Entitlement Sync) and **DimeStall Managed License Keys** (`ds_managed`).
+Zero-dependency client SDK for **Sign in with [Dimestall](https://dimestall.com)** (OAuth 2.0 PKCE `S256` + OpenID Connect + Live Entitlement Sync) and **Dimestall Managed License Keys** (`ds_managed`).
 
 Works in **Browsers**, **React 18/19 & Next.js (App Router)**, **Electron**, **Tauri**, **Chrome / Edge Manifest V3 extensions**, and **Node.js 18+**.
 
-> **Optional by design:** DimeStall uses standard OIDC + REST APIs (`https://dimestall.com/.well-known/openid-configuration`). Use `@dimestall/auth` for a zero-dependency JS/TS integration, or call the standard HTTP endpoints from any language (Kotlin, Swift, Flutter, Python, Rust, Go, etc.). Full developer documentation lives at **[dimestall.com/docs](https://dimestall.com/docs)**.
+> **Optional by design:** [Dimestall](https://dimestall.com) uses standard OIDC + REST APIs (`https://dimestall.com/.well-known/openid-configuration`). Use `@dimestall/auth` for a zero-dependency JS/TS integration, or call the standard HTTP endpoints from any language (Kotlin, Swift, Flutter, Python, Rust, Go, etc.). Full developer documentation lives at **[dimestall.com/docs](https://dimestall.com/docs)**.
 >
 > **Want AI-assisted setup?** Connect our optional, local, read-only MCP server (`npx -y @dimestall/mcp`) in Cursor, Claude Code, VS Code, Windsurf, or Antigravity to inspect your stack, generate tailored code for your review, and audit your config automatically — or follow the manual guide below. See **[dimestall.com/docs#setup-mode](https://dimestall.com/docs#setup-mode)**.
 >
@@ -43,7 +43,7 @@ Works in **Browsers**, **React 18/19 & Next.js (App Router)**, **Electron**, **T
 
 ## Prerequisites (Creator Studio Setup)
 
-Before using **Sign in with DimeStall (OIDC)**:
+Before using **Sign in with Dimestall (OIDC)**:
 
 1. Open **Creator Studio → My Apps → Your App → Auth & Webhooks** (`https://dimestall.com/studio/apps/<your-slug>/auth`).
 2. Enable **OIDC / OAuth 2.0 Sign-In**.
@@ -104,7 +104,7 @@ export const dsAuth = createDimeStallAuth({
   // issuer defaults to "https://dimestall.com"
 });
 
-// 1. Trigger Sign in with DimeStall (PKCE S256 + CSRF state + OIDC nonce)
+// 1. Trigger Sign in with Dimestall (PKCE S256 + CSRF state + OIDC nonce)
 async function login() {
   await dsAuth.signIn({ returnTo: "/dashboard" });
 }
@@ -148,7 +148,7 @@ const unsubscribe = dsAuth.onAuthStateChange((session) => {
   console.log("Session updated:", session ? session.user.username : "signed out");
 });
 
-// 6. Sign out & revoke access + refresh tokens on DimeStall
+// 6. Sign out & revoke access + refresh tokens on Dimestall
 await dsAuth.signOut();
 unsubscribe();
 ```
@@ -196,7 +196,7 @@ function ProGate() {
     return (
       <div>
         <p>Signed in as @{user.username}, but no active license was found.</p>
-        <p>Purchase this app on DimeStall to unlock Pro features.</p>
+        <p>Purchase this app on Dimestall to unlock Pro features.</p>
         <button onClick={refreshEntitlement}>Re-check license</button>
         <button onClick={signOut}>Sign out</button>
       </div>
@@ -334,7 +334,7 @@ console.log("Unlocked:", session.entitlement.licensed);
 
 ### Managed License Keys (`ds_managed`)
 
-For **desktop apps, CLIs, plugins, web tools, and browser extensions** using DimeStall Managed `DS-XXXX-XXXX-XXXX-XXXX` license keys (1–10 device activations per key):
+For **desktop apps, CLIs, plugins, web tools, and browser extensions** using Dimestall Managed `DS-XXXX-XXXX-XXXX-XXXX` license keys (1–10 device activations per key):
 
 ```ts
 import { verifyLicenseKey } from "@dimestall/auth";
@@ -356,7 +356,7 @@ if (result.valid) {
       break;
     case "MAX_ACTIVATIONS_REACHED":
       console.error(
-        `Device limit reached (${result.activatedDevices}/${result.maxDevices}). Deactivate an old device in your DimeStall Library.`
+        `Device limit reached (${result.activatedDevices}/${result.maxDevices}). Deactivate an old device in your Dimestall Library.`
       );
       break;
     case "TOOL_MISMATCH":
@@ -368,7 +368,7 @@ if (result.valid) {
 }
 ```
 
-> **Mobile App Store Compliance:** Native Android (Google Play) and iOS (Apple App Store) binaries must **never** include manual license-key fields or external checkout links. Mobile store builds must use **Sign in with DimeStall (OIDC)** via standard OIDC (`net.openid:appauth`, `ASWebAuthenticationSession`, or `flutter_appauth`). Managed License Keys (`verifyLicenseKey`) apply strictly to desktop, CLI, plugin, web, and browser extension apps.
+> **Mobile App Store Compliance:** Native Android (Google Play) and iOS (Apple App Store) binaries must **never** include manual license-key fields or external checkout links. Mobile store builds must use **Sign in with Dimestall (OIDC)** via standard OIDC (`net.openid:appauth`, `ASWebAuthenticationSession`, or `flutter_appauth`). Managed License Keys (`verifyLicenseKey`) apply strictly to desktop, CLI, plugin, web, and browser extension apps.
 >
 > **Rate Limit:** `POST /api/v1/licenses/verify` is rate-limited to **60 requests/minute** per IP. Cache verification results locally and re-verify on app launch or periodic intervals rather than on every UI click.
 
@@ -386,9 +386,9 @@ const ds = createDimeStallAuth(config: DimeStallAuthConfig): DimeStallAuthClient
 
 | Option | Type | Required | Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `clientId` | `string` | Yes | — | Your app's DimeStall OAuth Client ID (or app URL slug alias). Automatically trimmed and lowercased. |
+| `clientId` | `string` | Yes | — | Your app's Dimestall OAuth Client ID (or app URL slug alias). Automatically trimmed and lowercased. |
 | `redirectUri` | `string` | Yes | — | Exact callback URL registered in **Creator Studio → Auth & Webhooks**. |
-| `issuer` | `string` | No | `"https://dimestall.com"` | DimeStall OIDC issuer origin (trailing slashes stripped). |
+| `issuer` | `string` | No | `"https://dimestall.com"` | Dimestall OIDC issuer origin (trailing slashes stripped). |
 | `apiBaseUrl` | `string` | No | Same as `issuer` | Optional custom API origin if distinct from `issuer` (useful in local dev setups where web and API run on separate ports). |
 | `scopes` | `DimeStallScope[]` | No | `["openid", "profile", "entitlements"]` | Requested OIDC scopes. `"openid"` is always prepended automatically. Add `"email"` only if enabled in Creator Studio. |
 | `storage` | `"localStorage" \| "sessionStorage" \| "memory" \| TokenStorage` | No | `"localStorage"` | Token & PKCE persistence backend. Browser storage adapters automatically fall back to in-memory storage during SSR or in Node.js. |
@@ -457,7 +457,7 @@ Exchanges the stored `refreshToken` at `POST /api/v1/oauth/token` (`grant_type: 
 
 Verifies whether the signed-in user currently holds an active license for your app.
 
-- **Live check by default:** Calling `getEntitlement()` or `getEntitlement({ forceRefresh: true })` queries `GET /api/v1/entitlements/check` live against DimeStall so 48-hour refunds are reflected immediately, updates the cached session, and notifies listeners.
+- **Live check by default:** Calling `getEntitlement()` or `getEntitlement({ forceRefresh: true })` queries `GET /api/v1/entitlements/check` live against Dimestall so 48-hour refunds are reflected immediately, updates the cached session, and notifies listeners.
 - **Cached check:** Pass `{ forceRefresh: false }` to return the cached `session.entitlement` without a network call whenever the current access token has more than 60 seconds remaining.
 - **Automatic `401` recovery:** If `/api/v1/entitlements/check` returns `401`, the SDK attempts one `refreshSession()` call before returning `{ authenticated: false, licensed: false, user: null, entitlement: null }`.
 - **Returns:**
@@ -501,14 +501,14 @@ Best-effort revokes both `refreshToken` and `accessToken` at `POST /api/v1/oauth
 
 #### `verifyLicenseKey(options: VerifyLicenseKeyOptions)`
 
-Calls `POST ${apiBaseUrl}/api/v1/licenses/verify` to verify a DimeStall Managed (`ds_managed`) license key and activate the `deviceId` slot if within the app's configured device limit (1–10 devices).
+Calls `POST ${apiBaseUrl}/api/v1/licenses/verify` to verify a Dimestall Managed (`ds_managed`) license key and activate the `deviceId` slot if within the app's configured device limit (1–10 devices).
 
 | Option | Type | Required | Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `toolSlug` | `string` | Yes | — | Your app's DimeStall URL slug. |
+| `toolSlug` | `string` | Yes | — | Your app's Dimestall URL slug. |
 | `licenseKey` | `string` | Yes | — | The `DS-XXXX` license key entered by the user. |
 | `deviceId` | `string` | Yes | — | Stable per-installation device identifier. |
-| `apiBaseUrl` | `string` | No | `"https://dimestall.com"` | DimeStall API origin. |
+| `apiBaseUrl` | `string` | No | `"https://dimestall.com"` | Dimestall API origin. |
 | `fetch` | `typeof fetch` | No | `globalThis.fetch` | Optional custom `fetch` implementation. |
 
 - **Returns:** `Promise<LicenseVerifyResult>`
@@ -674,12 +674,12 @@ try {
 | `TOKEN_EXCHANGE_FAILED` | SDK | Fallback code when `/api/v1/oauth/token` fails without a specific `error` code. |
 | `ENTITLEMENT_CHECK_FAILED` | SDK | Non-401 failure returned by `/api/v1/entitlements/check`. |
 | `LICENSE_VERIFY_FAILED` | SDK | `/api/v1/licenses/verify` returned a malformed/non-JSON response. |
-| `access_denied` | OAuth | User declined consent on the DimeStall authorization page. |
+| `access_denied` | OAuth | User declined consent on the Dimestall authorization page. |
 | `UNKNOWN_CLIENT` | Server | `clientId` was not found or OAuth sign-in is disabled in Creator Studio. |
 | `INVALID_CODE` / `CODE_ALREADY_USED` / `CODE_EXPIRED` | Server | Authorization codes are single-use and expire after 5 minutes. |
 | `REDIRECT_URI_MISMATCH` | Server | `redirectUri` does not match the URI used during `signIn()` or the Creator Studio allowlist. |
 | `INVALID_PKCE_VERIFIER` | Server | PKCE `S256` verification failed. |
-| `REFRESH_TOKEN_REUSE_DETECTED` | Server | A previously rotated refresh token was replayed; DimeStall revoked the token family for safety. Re-authenticate the user. |
+| `REFRESH_TOKEN_REUSE_DETECTED` | Server | A previously rotated refresh token was replayed; Dimestall revoked the token family for safety. Re-authenticate the user. |
 | `REFRESH_TOKEN_EXPIRED` | Server | 30-day refresh token expired. Re-authenticate the user. |
 
 ---
@@ -691,7 +691,7 @@ try {
   - `accessToken` & `idToken` (RS256 JWTs): **1 hour (`3600s`)**.
   - `refreshToken` (opaque `ds_rt_...`): **30 days**, **rotated on every refresh** with server-side reuse/theft detection.
   - Built-in **single-flight deduplication** ensures parallel `getAccessToken()` calls trigger only one refresh request so rotation never causes false reuse revocations.
-- **Instant 48-Hour Refund Sync:** DimeStall offers buyers a 48-hour broken-app refund window. Calling `dsAuth.getEntitlement({ forceRefresh: true })` (or `verifyLicenseKey()` for Managed License Keys) checks live state immediately so refunded licenses are revoked right away.
+- **Instant 48-Hour Refund Sync:** Dimestall offers buyers a 48-hour broken-app refund window. Calling `dsAuth.getEntitlement({ forceRefresh: true })` (or `verifyLicenseKey()` for Managed License Keys) checks live state immediately so refunded licenses are revoked right away.
 - **Server-Side Authorization:** Client-side state is suitable for gating local UI/desktop features. If your app talks to your own backend API, **always verify the Bearer token server-side** using [`@dimestall/server`](https://www.npmjs.com/package/@dimestall/server) (offline RS256 JWKS verification and/or live entitlement checks) rather than trusting client flags.
 
 ---
@@ -725,7 +725,7 @@ try {
 3. **Different storage tab:** If you configured `storage: "sessionStorage"` and the callback opened in a new browser tab, the PKCE record won't exist in the new tab. Use `"localStorage"` (default) if sign-in may open across tabs.
 
 ### Why is `session.user.email` `undefined`?
-DimeStall protects user privacy by default. To receive `email`, you must both:
+Dimestall protects user privacy by default. To receive `email`, you must both:
 1. Enable the **`email` scope** in **Creator Studio → Auth & Webhooks**, and
 2. Request `scopes: ["openid", "profile", "email", "entitlements"]` in `createDimeStallAuth()` or `signIn()`.
 
@@ -739,4 +739,4 @@ Check trailing slashes, scheme (`http` vs `https`), and hostname. Every redirect
 
 ## License
 
-MIT © DimeStall — [Full Developer Docs](https://dimestall.com/docs)
+MIT © [Dimestall](https://dimestall.com) — [Full Developer Docs](https://dimestall.com/docs)
